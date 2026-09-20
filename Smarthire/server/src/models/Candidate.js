@@ -21,9 +21,22 @@ const candidateSchema = new mongoose.Schema({
     enum: ['new','in_review','shortlisted','interviewed','hired','rejected'],
     default: 'new'
   },
+  recruitmentStage: {
+    type: String,
+    enum: ['Applied','Screening','Shortlisted','Interview','Selected','Hired','Rejected'],
+    default: 'Applied'
+  },
   tags:         [{ type: String }],
   notes:        { type: String },
   appliedFor:   { type: String },
+  jobProfile:   { type: mongoose.Schema.Types.ObjectId, ref: 'Job' },
+  jobMatch:     {
+    score: { type: Number, default: 0 },
+    matchedSkills: [{ type: String }],
+    missingSkills: [{ type: String }],
+    recommendation: { type: String, default: 'Not evaluated' },
+    jobTitle: { type: String, default: '' },
+  },
   source:       { type: String, enum: ['upload','linkedin','referral','portal','other'], default: 'upload' },
 
   isDuplicate:  { type: Boolean, default: false },
@@ -42,6 +55,7 @@ const candidateSchema = new mongoose.Schema({
 }, { timestamps: true });
 candidateSchema.index({ overallScore: -1 });
 candidateSchema.index({ status: 1 });
+candidateSchema.index({ recruitmentStage: 1 });
 candidateSchema.index({ category: 1 });
 candidateSchema.index({ createdAt: -1 });
 

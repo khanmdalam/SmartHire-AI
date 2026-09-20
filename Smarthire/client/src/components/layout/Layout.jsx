@@ -1,12 +1,16 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { notificationAPI } from "../../api";
 import {
   LayoutDashboard,
   Users,
   FileText,
   Upload,
   Search,
+  GitBranch,
+  Briefcase,
+  CalendarDays,
   BarChart3,
   ClipboardList,
   Settings,
@@ -18,15 +22,21 @@ import {
   User,
   Moon,
   Sun,
+  Bell,
+  CheckCheck,
+  Clock3,
 } from "lucide-react";
 import clsx from "clsx";
 
 const navItems = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/candidates", label: "Candidates", icon: Users },
+  { to: "/pipeline", label: "Pipeline", icon: GitBranch },
   { to: "/resumes", label: "Resumes", icon: FileText },
   { to: "/upload", label: "Upload", icon: Upload },
+  { to: "/jobs", label: "Jobs", icon: Briefcase },
   { to: "/screening", label: "Screening", icon: Search },
+  { to: "/interviews", label: "Interviews", icon: CalendarDays },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/reports", label: "Reports", icon: ClipboardList },
 ];
@@ -36,7 +46,85 @@ export default function Layout() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  const fetchNotifications = async () => {
+    if (!user) return;
+    try {
+      const [notificationsRes, countRes] = await Promise.all([
+        notificationAPI.getAll(),
+        notificationAPI.getUnreadCount(),
+      ]);
+      setNotifications(notificationsRes.data.data || []);
+      setUnreadCount(countRes.data.count || 0);
+    } catch (error) {
+      console.error("Notification fetch failed:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    const interval = setInterval(() => fetchNotifications(), 30000);
+    return () => clearInterval(interval);
+  }, [user?._id, user?.id]);
+
+  const formatRelativeTime = (value) => {
+    const diffMs = Date.now() - new Date(value).getTime();
+    const diffMinutes = Math.max(0, Math.round(diffMs / 60000));
+    if (diffMinutes < 1) return "Just now";
+    if (diffMinutes < 60)
+      return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
+    const diffHours = Math.round(diffMinutes / 60);
+    if (diffHours < 24)
+      return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+    const diffDays = Math.round(diffHours / 24);
+    if (diffDays < 2) return "Yesterday";
+    return new Date(value).toLocaleDateString();
+  };
+
+  const handleNotificationClick = async (notification) => {
+    if (!notification.isRead) {
+      try {
+        await notificationAPI.markRead(notification._id);
+        setNotifications((prev) =>
+          prev.map((item) =>
+            item._id === notification._id ? { ...item, isRead: true } : item,
+          ),
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      } catch (error) {
+        console.error("Failed to mark notification as read:", error);
+      }
+    }
+
+    if (notification.relatedType === "Candidate" && notification.relatedId) {
+      navigate(`/candidates/${notification.relatedId}`);
+    } else if (notification.relatedType === "Resume") {
+      navigate("/resumes");
+    } else if (notification.relatedType === "Interview") {
+      navigate("/interviews");
+    } else if (notification.relatedType === "Job") {
+      navigate("/jobs");
+    }
+
+    setNotificationsOpen(false);
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationAPI.markAllRead();
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, isRead: true })),
+      );
+      setUnreadCount(0);
+    } catch (error) {
+      console.error("Failed to mark all notifications as read:", error);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -173,6 +261,105 @@ export default function Layout() {
                   <Moon className="w-4 h-4" />
                 )}
               </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen((v) => !v)}
+                  className="relative p-2 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 transition-colors dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  aria-label="Notifications"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notificationsOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden dark:bg-slate-900 dark:border-slate-700">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-slate-700">
+                      <div>
+                        <h3 className="text-sm font-semibold text-gray-900 dark:text-slate-100">
+                          Notifications
+                        </h3>
+                        <p className="text-xs text-gray-500 dark:text-slate-400">
+                          {unreadCount} unread
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto">
+                      {loadingNotifications ? (
+                        <div className="p-4 text-sm text-gray-500 dark:text-slate-300">
+                          Loading...
+                        </div>
+                      ) : notifications.length === 0 ? (
+                        <div className="p-6 text-center text-gray-500 dark:text-slate-300">
+                          <div className="mb-2 flex justify-center">
+                            <Bell className="w-8 h-8 text-gray-400" />
+                          </div>
+                          <p className="font-medium">No notifications yet.</p>
+                        </div>
+                      ) : (
+                        notifications.map((notification) => (
+                          <button
+                            key={notification._id}
+                            type="button"
+                            onClick={() =>
+                              handleNotificationClick(notification)
+                            }
+                            className={clsx(
+                              "w-full text-left px-4 py-3 border-b border-gray-100 transition-colors dark:border-slate-800",
+                              notification.isRead
+                                ? "bg-white hover:bg-gray-50 dark:bg-slate-900 dark:hover:bg-slate-800"
+                                : "bg-primary-50 hover:bg-primary-100 dark:bg-slate-800/80 dark:hover:bg-slate-700",
+                            )}
+                          >
+                            <div className="flex items-start gap-2">
+                              <div className="mt-0.5 rounded-full bg-white p-1.5 shadow-sm dark:bg-slate-700">
+                                {notification.isRead ? (
+                                  <CheckCheck className="w-3.5 h-3.5 text-gray-500 dark:text-slate-300" />
+                                ) : (
+                                  <Clock3 className="w-3.5 h-3.5 text-primary-600 dark:text-primary-300" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-sm font-medium text-gray-900 dark:text-slate-100 truncate">
+                                    {notification.title}
+                                  </p>
+                                  {!notification.isRead && (
+                                    <span className="w-2 h-2 rounded-full bg-primary-600" />
+                                  )}
+                                </div>
+                                <p className="mt-1 text-xs text-gray-600 dark:text-slate-300 line-clamp-2">
+                                  {notification.message}
+                                </p>
+                                <p className="mt-2 text-[11px] text-gray-400 dark:text-slate-400">
+                                  {formatRelativeTime(notification.createdAt)}
+                                </p>
+                              </div>
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="border-t border-gray-200 p-3 dark:border-slate-700">
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="w-full text-center text-sm font-medium text-primary-600 hover:text-primary-700 dark:text-primary-300 dark:hover:text-primary-200"
+                      >
+                        Mark all as read
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="relative">
                 <button
                   onClick={() => setUserMenuOpen((v) => !v)}
@@ -231,4 +418,4 @@ export default function Layout() {
       </div>
     </div>
   );
-} 
+}

@@ -1,4 +1,16 @@
-require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+
+const envCandidates = [
+  path.join(__dirname, '.env'),
+  path.join(__dirname, '..', '.env'),
+];
+const envPath = envCandidates.find((candidate) => fs.existsSync(candidate));
+if (envPath) {
+  require('dotenv').config({ path: envPath });
+} else {
+  require('dotenv').config();
+}
 require('express-async-errors');
 
 const express = require('express');
@@ -7,7 +19,6 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
-const path = require('path');
 
 const connectDB = require('./config/db');
 const { errorHandler, notFound } = require('./middleware/errorMiddleware');
@@ -20,6 +31,9 @@ const screeningRoutes = require('./routes/screening.routes');
 const analyticsRoutes = require('./routes/analytics.routes');
 const reportRoutes    = require('./routes/report.routes');
 const adminRoutes     = require('./routes/admin.routes');
+const jobRoutes       = require('./routes/job.routes');
+const interviewRoutes = require('./routes/interview.routes');
+const notificationRoutes = require('./routes/notification.routes');
 
 const app = express();
 
@@ -53,6 +67,9 @@ app.use('/api/auth',       authRoutes);
 app.use('/api/resumes',    resumeRoutes);
 app.use('/api/candidates', candidateRoutes);
 app.use('/api/screening',  screeningRoutes);
+app.use('/api/jobs',       jobRoutes);
+app.use('/api/interviews', interviewRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/analytics',  analyticsRoutes);
 app.use('/api/reports',    reportRoutes);
 app.use('/api/admin',      adminRoutes);

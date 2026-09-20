@@ -2,9 +2,31 @@ const path = require('path');
 const fs   = require('fs');
 const Resume    = require('../models/Resume');
 const Candidate = require('../models/Candidate');
+const { createNotificationForRoles } = require('../utils/notificationService');
 const { parseResumeText } = require('../utils/resumeParser');
 const { scoreResume }     = require('../utils/scorer');
 const { extractText }     = require('../utils/fileExtractor');
+
+// @desc  Download existing resume file
+// @route GET /api/resumes/:id/download
+const downloadResume = async (req, res) => {
+  const resume = await Resume.findById(req.params.id);
+  if (!resume) {
+    return res.status(404).json({ success: false, message: 'Resume not found' });
+  }
+
+  const fileName = path.basename(resume.fileUrl || resume.fileName || 'resume');
+  const filePath = path.join(__dirname, '../../uploads', fileName);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ success: false, message: 'Resume file not found' });
+  }
+
+  const originalName = String(resume.fileName || fileName || 'resume');
+  res.setHeader('Content-Disposition', `attachment; filename="${originalName.replace(/"/g, '')}"`);
+  res.setHeader('Content-Type', resume.mimeType || 'application/octet-stream');
+  res.sendFile(filePath);
+};
 
 // @desc  Upload & parse resume
 // @route POST /api/resumes/upload
@@ -81,7 +103,30 @@ const uploadResume = async (req, res) => {
   if (candidate) {
     resume.candidate = candidate._id;
     await resume.save();
+
+    await createNotificationForRoles({
+      roles: ['hr', 'recruiter', 'admin'],
+      title: 'New Candidate',
+      message: `New candidate applied for ${candidate.appliedFor || 'the open role'}.`,
+      type: 'CANDIDATE_APPLIED',
+      relatedId: candidate._id,
+      relatedType: 'Candidate',
+    });
   }
+
+  const resumeOwnerName = resume.fullName || candidate?.fullName || 'candidate';
+  const resumeUploadMessage = resumeOwnerName && resumeOwnerName !== 'candidate'
+    ? `Resume uploaded for ${resumeOwnerName} and is ready for screening.`
+    : 'New resume has been uploaded and is ready for screening.';
+
+  await createNotificationForRoles({
+    roles: ['hr', 'recruiter', 'admin'],
+    title: 'New Resume Uploaded',
+    message: resumeUploadMessage,
+    type: 'RESUME_UPLOADED',
+    relatedId: resume._id,
+    relatedType: 'Resume',
+  });
 
   res.status(201).json({ success: true, data: { resume, candidate } });
 };
@@ -164,4 +209,4 @@ const rescoreResume = async (req, res) => {
   res.json({ success: true, data: resume });
 };
 
-module.exports = { uploadResume, getResumes, getResume, deleteResume, rescoreResume };
+module.exports = { uploadResume, getResumes, getResume, downloadResume, deleteResume, rescoreResume };

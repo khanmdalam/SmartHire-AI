@@ -1,0 +1,6 @@
+﻿John Smith
+Senior Full Stack Developer
+Email: johnsmith@example.com
+Phone: +1 (415) 555-1234
+Skills: React, Node.js, MongoDB, Express, Docker, AWS
+Summary: Experienced full stack developer with 7 years building cloud applications.
