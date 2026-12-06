@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
@@ -20,6 +21,7 @@ import {
   Loader2,
   Star,
   ArrowRight,
+  Video,
 } from "lucide-react";
 import { candidateAPI, interviewAPI, jobsAPI } from "../api";
 import Badge from "../components/common/Badge";
@@ -42,6 +44,7 @@ const emptyForm = {
   candidateId: "",
   jobId: "",
   round: "Technical",
+  questionCount: 5,
   type: "Online",
   date: "",
   time: "09:00",
@@ -123,6 +126,7 @@ const asArray = (value) => {
 };
 
 export default function InterviewsPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [interviews, setInterviews] = useState([]);
   const [candidates, setCandidates] = useState([]);
@@ -194,6 +198,7 @@ export default function InterviewsPage() {
       candidateId: interview.candidateId?._id || "",
       jobId: interview.jobId?._id || "",
       round: interview.round || "Technical",
+      questionCount: interview.questionCount || 5,
       type: interview.type || "Online",
       date: interview.date
         ? new Date(interview.date).toISOString().slice(0, 10)
@@ -653,6 +658,20 @@ export default function InterviewsPage() {
                         >
                           View
                         </button>
+                        {interview._id && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(
+                                `/interviews/${interview._id}/ai-session`,
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1 text-primary-700 hover:bg-primary-100"
+                          >
+                            <Video className="h-3.5 w-3.5" />
+                            AI Interview
+                          </button>
+                        )}
                         {canManageInterviews && (
                           <button
                             onClick={() => openEditModal(interview)}
@@ -750,7 +769,7 @@ export default function InterviewsPage() {
               }
               className="input"
             >
-              {[5, 8, 10].map((count) => (
+              {[5, 10, 15].map((count) => (
                 <option key={count} value={count}>
                   {count} Questions
                 </option>
@@ -897,6 +916,18 @@ export default function InterviewsPage() {
                         <span>{item.round}</span>
                         <span>{formatDate(item.date)}</span>
                       </div>
+                      {item._id && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/interviews/${item._id}/ai-session`)
+                          }
+                          className="mt-3 inline-flex items-center gap-1 rounded-md bg-primary-50 px-2 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-100"
+                        >
+                          <Video className="h-3.5 w-3.5" />
+                          AI Interview
+                        </button>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -978,6 +1009,25 @@ export default function InterviewsPage() {
                 {typeOptions.map((type) => (
                   <option key={type} value={type}>
                     {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Number of Questions</label>
+              <select
+                value={form.questionCount}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    questionCount: Number(e.target.value),
+                  }))
+                }
+                className="input"
+              >
+                {[5, 10, 15].map((count) => (
+                  <option key={count} value={count}>
+                    {count} Questions
                   </option>
                 ))}
               </select>
@@ -1174,6 +1224,12 @@ export default function InterviewsPage() {
                 <div className="flex justify-between">
                   <span>Round</span>
                   <span className="font-medium">{selectedInterview.round}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Number of Questions</span>
+                  <span className="font-medium">
+                    {selectedInterview.questionCount || 5}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span>Date</span>

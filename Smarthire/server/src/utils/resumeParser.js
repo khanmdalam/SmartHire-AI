@@ -1,7 +1,7 @@
 /**
  * Resume text parser — pure JavaScript, no external AI needed.
  * Extracts: name, email, phone, links, summary, skills, experience,
- * education, certifications, languages, total experience years.
+ * education, projects, certifications, languages, total experience years.
  */
 
 const SKILL_KEYWORDS = [
@@ -309,6 +309,7 @@ function parseResumeText(text) {
   const skills   = extractSkills(text, sections.skills);
   const experience    = extractExperience(sections.experience || []);
   const education     = extractEducation(sections.education  || []);
+  const projects      = (sections.projects || []).filter(Boolean);
   const certifications= extractCertifications(sections.certifications || []);
   const languages     = (sections.languages || [])
     .filter(l => l.trim())
@@ -329,7 +330,7 @@ function parseResumeText(text) {
     fullName, email, phone, location,
     linkedinUrl: links.linkedinUrl ? `https://${links.linkedinUrl}` : null,
     githubUrl:   links.githubUrl   ? `https://${links.githubUrl}`   : null,
-    summary, skills, experience, education, certifications, languages,
+    summary, skills, experience, education, projects, certifications, languages,
     totalExperienceYears,
   };
 }

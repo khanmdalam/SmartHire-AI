@@ -17,6 +17,7 @@ import ProfilePage from "./pages/ProfilePage";
 import JobsPage from "./pages/JobsPage";
 import JobDetailPage from "./pages/JobDetailPage";
 import InterviewsPage from "./pages/InterviewsPage";
+import AiInterviewSessionPage from "./pages/AiInterviewSessionPage";
 import RecruitmentPipelinePage from "./pages/RecruitmentPipelinePage";
 
 function PrivateRoute({ children, adminOnly = false }) {
@@ -58,6 +59,10 @@ function AppRoutes() {
         <Route path="jobs/:id" element={<JobDetailPage />} />
         <Route path="screening" element={<ScreeningPage />} />
         <Route path="interviews" element={<InterviewsPage />} />
+        <Route
+          path="interviews/:id/ai-session"
+          element={<AiInterviewSessionPage />}
+        />
         <Route path="analytics" element={<AnalyticsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route

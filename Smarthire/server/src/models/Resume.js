@@ -45,6 +45,7 @@ const resumeSchema = new mongoose.Schema({
   skills:     [skillSchema],
   experience: [experienceSchema],
   education:  [educationSchema],
+  projects:    [{ type: String, trim: true }],
   certifications: [{ name: String, issuer: String, year: String }],
   languages:  [{ name: String, proficiency: String }],
   totalExperienceYears: { type: Number, default: 0 },

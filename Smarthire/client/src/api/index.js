@@ -64,6 +64,10 @@ export const interviewAPI = {
   updateStatus: (id, status) => api.patch(`/interviews/${id}/status`, { status }),
   submitFeedback: (id, data) => api.post(`/interviews/${id}/feedback`, data),
   generateQuestions: (data) => api.post('/interviews/ai/questions', data),
+  generateFollowUpQuestion: (data) => api.post('/interviews/ai/follow-up-question', data),
+  analyzeAnswer: (data) => api.post('/interviews/ai/analyze-answer', data),
+  analyzeInterview: (data) => api.post('/interviews/ai/analyze-interview', data),
+  generateConversationTurn: (data) => api.post('/interviews/ai/conversation-turn', data),
 };
 
 export const adminAPI = {
